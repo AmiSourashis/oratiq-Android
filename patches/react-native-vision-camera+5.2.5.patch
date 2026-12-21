@@ -1,0 +1,148 @@
+diff --git a/node_modules/react-native-vision-camera/android/build.gradle b/node_modules/react-native-vision-camera/android/build.gradle
+index 09ebc51..5aa2704 100644
+--- a/node_modules/react-native-vision-camera/android/build.gradle
++++ b/node_modules/react-native-vision-camera/android/build.gradle
+@@ -143,7 +143,7 @@ dependencies {
+   implementation "com.facebook.react:react-native:+"
+ 
+   // CameraX dependency
+-  def camerax_version = "1.7.0-rc02"
++  def camerax_version = "1.8.0-alpha01"
+   implementation "androidx.camera:camera-core:${camerax_version}"
+   implementation "androidx.camera:camera-camera2:${camerax_version}"
+   implementation "androidx.camera:camera-camera2-pipe:${camerax_version}"
+diff --git a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/extensions/converters/CameraExtensionType+fromExtensionMode.kt b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/extensions/converters/CameraExtensionType+fromExtensionMode.kt
+index 77c996a..4aa2f7e 100644
+--- a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/extensions/converters/CameraExtensionType+fromExtensionMode.kt
++++ b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/extensions/converters/CameraExtensionType+fromExtensionMode.kt
+@@ -4,7 +4,7 @@ import androidx.camera.extensions.ExtensionMode
+ import com.margelo.nitro.camera.CameraExtensionType
+ 
+ fun CameraExtensionType.Companion.fromExtensionMode(
+-  @ExtensionMode.Mode mode: Int,
++  mode: Int,
+ ): CameraExtensionType {
+   return when (mode) {
+     ExtensionMode.AUTO -> CameraExtensionType.AUTO
+diff --git a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/inputs/HybridCameraExtension.kt b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/inputs/HybridCameraExtension.kt
+index 12fcf12..ccae0b4 100644
+--- a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/inputs/HybridCameraExtension.kt
++++ b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/inputs/HybridCameraExtension.kt
+@@ -2,7 +2,6 @@ package com.margelo.nitro.camera.hybrids.inputs
+ 
+ import androidx.camera.core.CameraInfo
+ import androidx.camera.core.CameraSelector
+-import androidx.camera.extensions.ExtensionMode
+ import androidx.camera.extensions.ExtensionsManager
+ import com.margelo.nitro.camera.CameraExtensionType
+ import com.margelo.nitro.camera.HybridCameraExtensionSpec
+@@ -12,7 +11,7 @@ import com.margelo.nitro.camera.public.NativeCameraExtension
+ class HybridCameraExtension(
+   override val cameraInfo: CameraInfo,
+   private val extensionsManager: ExtensionsManager,
+-  @param:ExtensionMode.Mode val extensionMode: Int,
++  val extensionMode: Int,
+ ) : HybridCameraExtensionSpec(),
+   NativeCameraExtension {
+   override val type: CameraExtensionType
+diff --git a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridVideoOutput.kt b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridVideoOutput.kt
+index c65d44f..758b975 100644
+--- a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridVideoOutput.kt
++++ b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridVideoOutput.kt
+@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
+ import android.content.Context
+ import android.util.Log
+ import androidx.camera.core.DynamicRange
++import androidx.camera.video.ExperimentalAudioApi
+ import androidx.camera.video.FileOutputOptions
+ import androidx.camera.video.Recorder
+ import androidx.camera.video.VideoCapture
+@@ -26,12 +27,14 @@ import com.margelo.nitro.camera.extensions.converters.toSize
+ import com.margelo.nitro.camera.extensions.surfaceRotation
+ import com.margelo.nitro.camera.extensions.toQualitySelector
+ import com.margelo.nitro.camera.hybrids.recording.HybridVideoRecorder
++import com.margelo.nitro.camera.public.AudioTapProcessor
+ import com.margelo.nitro.camera.public.NativeCameraOutput
+ import com.margelo.nitro.camera.public.NativeLocation
+ import com.margelo.nitro.core.Promise
+ import com.margelo.nitro.core.resolved
+ import java.io.File
+ 
++@OptIn(ExperimentalAudioApi::class)
+ class HybridVideoOutput(
+   private val options: VideoOutputOptions,
+ ) : HybridCameraVideoOutputSpec(),
+@@ -88,6 +91,7 @@ class HybridVideoOutput(
+           // chosen Quality's typical size, e.g. SD@640x480 + RATIO_16_9 → 640x360.
+           val qualitySelector = options.targetResolution.toQualitySelector()
+           setQualitySelector(qualitySelector)
++          setAudioProcessors(listOf(AudioTapProcessor()))
+         }.build()
+   }
+ 
+diff --git a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/public/AudioTap.kt b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/public/AudioTap.kt
+new file mode 100644
+index 0000000..6532a4c
+--- /dev/null
++++ b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/public/AudioTap.kt
+@@ -0,0 +1,48 @@
++package com.margelo.nitro.camera.public
++
++import android.util.Log
++import androidx.camera.video.AudioProcessor
++import androidx.camera.video.ExperimentalAudioApi
++import androidx.camera.video.PassthroughAudioProcessor
++import java.nio.ByteBuffer
++
++/**
++ * Lets the app listen to the sound that is being recorded.
++ * All calls arrive on the recorder's audio thread and must not block.
++ */
++object AudioTap {
++  interface Listener {
++    fun onAudioStart(sampleRate: Int, channels: Int)
++
++    /** [buffer] is only valid during this call. */
++    fun onAudio(buffer: ByteBuffer, sampleRate: Int, channels: Int, encoding: Int)
++  }
++
++  @Volatile
++  var listener: Listener? = null
++}
++
++@OptIn(ExperimentalAudioApi::class)
++internal class AudioTapProcessor : PassthroughAudioProcessor() {
++  private var format: AudioProcessor.AudioFormat? = null
++
++  override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat) {
++    format = inputAudioFormat
++    notifyListener { it.onAudioStart(inputAudioFormat.sampleRate, inputAudioFormat.channelCount) }
++  }
++
++  override fun onAudioBuffer(audioBuffer: ByteBuffer) {
++    val format = format ?: return
++    notifyListener { it.onAudio(audioBuffer, format.sampleRate, format.channelCount, format.encoding) }
++  }
++
++  /** An exception here would make CameraX drop the sound from the video. */
++  private inline fun notifyListener(call: (AudioTap.Listener) -> Unit) {
++    val listener = AudioTap.listener ?: return
++    try {
++      call(listener)
++    } catch (error: Exception) {
++      Log.e("AudioTap", "Audio listener failed", error)
++    }
++  }
++}
+diff --git a/node_modules/react-native-vision-camera/ios/Delegates/AudioFrameDelegate.swift b/node_modules/react-native-vision-camera/ios/Delegates/AudioFrameDelegate.swift
+index 771033a..69b3aeb 100644
+--- a/node_modules/react-native-vision-camera/ios/Delegates/AudioFrameDelegate.swift
++++ b/node_modules/react-native-vision-camera/ios/Delegates/AudioFrameDelegate.swift
+@@ -28,5 +28,7 @@ final class AudioFrameDelegate: NSObject, AVCaptureAudioDataOutputSampleBufferDe
+     if let onFrame {
+       onFrame(sampleBuffer, sampleBuffer.presentationTimeStamp)
+     }
++    // Lets the app listen to the sound that is being recorded.
++    NotificationCenter.default.post(name: Notification.Name("ScriptAudioTap"), object: sampleBuffer)
+   }
+ }
