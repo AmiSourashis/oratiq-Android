@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Teleprompter",
-    "slug": "teleprompter",
+    "name": "Oratiq",
+    "slug": "oratiq",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -10,9 +10,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.teleprompter.prototype",
       "infoPlist": {
-        "NSCameraUsageDescription": "Teleprompter uses the camera to record your videos.",
-        "NSMicrophoneUsageDescription": "Teleprompter uses the microphone to record sound and follow your script as you speak.",
-        "NSSpeechRecognitionUsageDescription": "Teleprompter uses speech recognition to scroll your script as you read."
+        "NSCameraUsageDescription": "Oratiq uses the camera to record your videos.",
+        "NSMicrophoneUsageDescription": "Oratiq uses the microphone to record sound and follow your script as you speak.",
+        "NSSpeechRecognitionUsageDescription": "Oratiq uses speech recognition to scroll your script as you read."
       }
     },
     "android": {
@@ -34,7 +34,7 @@
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Teleprompter saves your videos to your gallery.",
+          "savePhotosPermission": "Oratiq saves your videos to your gallery.",
           "photosPermission": false,
           "granularPermissions": [
             "video"
