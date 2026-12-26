@@ -1,20 +1,43 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react'
+import { StatusBar } from 'expo-status-bar'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { CameraScreen } from './src/CameraScreen'
+import { LANGUAGES } from './src/languages'
+import { ScriptScreen, type Setup } from './src/ScriptScreen'
+import { load, save } from './src/storage'
 
-export default function App() {
-  return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
-  );
+function restore(): Setup {
+  const saved = load()
+  return {
+    script: saved.script ?? '',
+    language: LANGUAGES.find((language) => language.label === saved.language) ?? LANGUAGES[0]!,
+    engine: 'phone',
+    fontSize: saved.fontSize ?? 28,
+  }
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  const [setup, setSetup] = useState<Setup>(restore)
+  const [filming, setFilming] = useState(false)
+  const { script, language, fontSize } = setup
+
+  useEffect(() => {
+    const timer = setTimeout(() => save({ script, language: language.label, fontSize }), 400)
+    return () => clearTimeout(timer)
+  }, [script, language, fontSize])
+
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      {filming ? (
+        <CameraScreen
+          setup={setup}
+          onFontSize={(size) => setSetup((current) => ({ ...current, fontSize: size }))}
+          onClose={() => setFilming(false)}
+        />
+      ) : (
+        <ScriptScreen setup={setup} onChange={setSetup} onStart={() => setFilming(true)} />
+      )}
+    </SafeAreaProvider>
+  )
+}
