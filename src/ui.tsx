@@ -38,7 +38,7 @@ export const icons = {
   voice: { ios: 'waveform', android: 'graphic_eq' },
   sun: { ios: 'sun.max.fill', android: 'light_mode' },
   done: { ios: 'checkmark', android: 'check' },
-  top: { ios: 'arrow.up.to.line', android: 'vertical_align_top' },
+  top: { ios: 'arrow.up', android: 'arrow_upward' },
   video: { ios: 'video.fill', android: 'videocam' },
 } satisfies Record<string, IconName>
 

@@ -34,7 +34,7 @@ import { ScriptBox } from './ScriptBox'
 import { ScriptView } from './ScriptView'
 import { startSpeech } from './speech'
 import { colors, SCRIPT_LINE } from './theme'
-import { Glass, GlassButton, icons, MAX_SCALE, Segmented, Toolbar, type ToolItem } from './ui'
+import { Glass, GlassButton, Icon, icons, MAX_SCALE, Segmented, Toolbar, type ToolItem } from './ui'
 
 type Props = { setup: Setup; onFontSize(size: number): void; onMoveBox(place: Place | null): void; onClose(): void }
 type Phase = 'idle' | 'starting' | 'recording' | 'saving'
@@ -443,6 +443,17 @@ function Studio({ setup, onFontSize, onMoveBox, onClose }: Props) {
               onSeek={seek}
             />
           </Glass>
+          {idle && position > 0 && !moving && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back to the start of the script"
+              hitSlop={8}
+              onPress={() => seek(0)}
+              style={({ pressed }) => [styles.toTop, pressed && styles.toTopPressed]}
+            >
+              <Icon name={icons.top} size={16} color="#000000" />
+            </Pressable>
+          )}
           {look.focus?.locked && !moving && (
             <View style={[styles.lock, lockPlace]} pointerEvents="none">
               <Text maxFontSizeMultiplier={MAX_SCALE} style={styles.lockLabel}>AE/AF LOCK</Text>
@@ -457,11 +468,6 @@ function Studio({ setup, onFontSize, onMoveBox, onClose }: Props) {
               <Text maxFontSizeMultiplier={1.6} style={styles.noticeText}>{notice}</Text>
             </Glass>
           </Pressable>
-        )}
-        {idle && position > 0 && tool == null && (
-          <GlassButton label="Back to the start of the script" size={40} onPress={() => seek(0)}>
-            Back to Start
-          </GlassButton>
         )}
         {recording && <Timer />}
         {tool == null && look.lenses != null && look.lenses.stops.length > 1 && (facing === 'back' || Platform.OS === 'android') && (
@@ -547,6 +553,9 @@ const styles = StyleSheet.create({
   // Narrow, so the eyes do not visibly move from side to side.
   script: { borderRadius: 30, borderCurve: 'continuous' },
   scriptPanel: { flex: 1, overflow: 'hidden', padding: BOX_PADDING },
+  // White with a dark rim, so it stands out from the script behind it.
+  toTop: { position: 'absolute', right: 8, bottom: 8, width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: '#3A3A3C', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  toTopPressed: { backgroundColor: '#C7C7CC' },
   bottomShade: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   lock: { position: 'absolute', alignSelf: 'center', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: colors.active },
   lockLabel: { color: '#000000', fontSize: 14, fontWeight: '600' },
